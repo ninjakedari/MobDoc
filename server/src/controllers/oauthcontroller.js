@@ -1,0 +1,196 @@
+import User from "../schema/user.schema";
+import { encrypt, decrypt } from "../utils/crypto";
+
+const generateToken = (userId) => {
+  jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
+};
+
+export const githubLogin = (req, res) => {
+  const githubClientId = process.env.GITHUB_CLIENT_ID;
+  const redirectUrl = process.env.GITHUB_CALLBACK_URL;
+  const authUrl =
+    `https://github.com/login/oauth/authorize` +
+    `?client_id=${githubClientId}` +
+    `&redirect_uri=${redirectUri}` +
+    `&scope=repo read:user user:email`;
+  res.redirect(authUrl);
+};
+
+export const githubCallback = async (req, res) => {
+  const authCode = req.query.code;
+  try {
+    const tokenRes = await axios.post(
+      "https://github.com/login/oauth/access_token",
+      {
+        code: authCode,
+        client_id: process.env.GITHUB_CLIENT_ID,
+        client_secret: process.env.GITHUB_CLIENT_SECRET,
+        redirect_uri: process.env.GITHUB_CALLBACK_URL,
+      },
+      {
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    const accessToken = tokenRes.data.access_token;
+
+    const userInfoRes = await axios.get("https://api.github.com/user", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    const userInfo = userInfoRes.data;
+    const primaryEmail = await getGithubPrimaryEmail(accessToken);
+
+    let user;
+    try {
+      const result = await createOAuthUser(userInfo, accessToken, primaryEmail);
+      user = result.user;
+    } catch (error) {
+      console.error("Error creating OAuth user: ", error);
+      return res
+        .status(500)
+        .json({ message: "Error creating OAuth user", error: error.message });
+    }
+
+    if (!user || !user._id) {
+      console.error("User creation failed: user object is invalid");
+      return res
+        .status(500)
+        .json({ message: "Failed to create or retrieve user" });
+    }
+
+    let accessTokenJWT;
+    try {
+      accessTokenJWT = generateToken(user._id.toString());
+    } catch (error) {
+      return res
+        .status(500)
+        .json({ message: "Error generating JWT", error: error.message });
+    }
+
+    const redirectURL = `${process.env.FRONTEND_URL}/oauth-success#accessToken=${accessTokenJWT}`;
+    res.redirect(302, redirectURL);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error during github OAuth callback", error });
+  }
+};
+
+const getGithubPrimaryEmail = async (accessToken) => {
+  try {
+    const emailRes = await axios.get("https://api.github.com/user/emails", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/vnd.github+json",
+      },
+    });
+
+    const emails = Array.isArray(emailRes.data) ? emailRes.data : [];
+    const primaryVerified = emails.find((e) => e.primary && e.verified);
+    const verified = emails.find((e) => e.verified);
+    const first = emails[0];
+
+    return primaryVerified?.email || verified?.email || first?.email || null;
+  } catch (error) {
+    return null;
+  }
+};
+
+export const createOAuthUser = async (
+  profile,
+  access_token,
+  primaryEmail = null,
+) => {
+  let user = await User.findOne({ githubUsername: profile.login });
+  if (!user) {
+    user = new User({
+      githubId: profile.id,
+      githubUsername: profile.login,
+      email: profile.email || primaryEmail,
+      avatarUrl: profile.avatar_url,
+      githubAccessToken: encrypt(access_token),
+    });
+    await user.save();
+    await redis.del("admin_analytics");
+  } else {
+    console.log("User already exists. Updating access token");
+    user.githubAccessToken = encrypt(access_token);
+    if (profile.email || primaryEmail) {
+      user.email = profile.email || primaryEmail;
+    }
+    await user.save();
+  }
+  return { user };
+};
+
+export const verifyUser = async (req, res) => {
+  const userId = req.userId;
+  try {
+    const user = await User.findById(userId).select("-__v -githubAccessToken");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    return res.status(200).json({ user });
+  } catch (error) {
+    console.error("Unable to Verify User:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const logout = async (req, res) => {
+  res.status(200).json({ message: "Logged out successfully" });
+};
+
+export const dismissReposDeactivatedNotification = async (req, res) => {
+  try {
+    await User.findByIdAndUpdate(req.userId, {
+      $set: { reposDeactivatedNotification: false },
+    });
+    return res.status(200).json({ message: "Notification dismissed" });
+  } catch (error) {
+    console.error("Dismiss notification error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const deleteAccount = async (req, res) => {
+  const userId = req.userId;
+  try {
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    const accessToken = decrypt(user.githubAccessToken);
+    const activeRepos = await ActiveRepo.find({ userId });
+
+    for (const repo of activeRepos) {
+      try {
+        await githubDelete(
+          `${GITHUB_API_BASE}/repos/${repo.repoOwner}/${repo.repoName}/hooks/${repo.webhookId}`,
+          accessToken,
+        );
+      } catch (webhookError) {
+        if (webhookError.response?.status !== 404) {
+          console.warn(
+            `Failed to delete webhook for ${repo.repoName}:`,
+            webhookError.message,
+          );
+        }
+      }
+    }
+    await User.deleteOne({ _id: userId });
+    await UserLogModel.deleteMany({ userId });
+    await ActiveRepo.deleteMany({ userId });
+    await redis.del("admin_analytics");
+    return res.status(200).json({ message: "Account deleted successfully" });
+  } catch (error) {
+    console.error("Delete account error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
