@@ -1,9 +1,8 @@
 import {
   GITHUB_API_BASE,
   githubGet,
-  githubPost,
   githubPut,
-} from "../utils/githubApiClient";
+} from "../utils/githubApiClient.js";
 import { getLanguageFromExtension } from "../utils/langMap.js";
 
 /**
@@ -27,7 +26,7 @@ export async function getCommitDiff(
   headSHA,
 ) {
   try {
-    const url = `${GITHUB_API_BASE}/repos/${owner}/{repo}`;
+    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/compare/${baseSHA}...${headSHA}`;
     const reponse = await githubGet(url, access_token);
     return {
       files: reponse.data.files || [],
@@ -80,7 +79,7 @@ export async function getRepoTree(access_token, owner, repo, branch) {
 export async function getFileContent(access_token, owner, repo, path, branch) {
   try {
     const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
-    const response = await githubGet(url, accessToken);
+    const response = await githubGet(url, access_token);
 
     const content = Buffer.from(response.data.content, "base64").toString(
       "utf-8",

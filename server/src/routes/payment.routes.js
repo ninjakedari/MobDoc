@@ -35,7 +35,12 @@ router.patch(
   adminUpdatePlanPrice,
 );
 
-router.get("/reset-user-subscription", resetSubscription);
+router.get(
+  "/reset-user-subscription",
+  authenticate,
+  requireAdmin,
+  resetSubscription,
+);
 
 // NOTE: /api/webhook/razorpay is registered separately in index.js
 // BEFORE express.json() so it receives the raw body needed for signature verification.

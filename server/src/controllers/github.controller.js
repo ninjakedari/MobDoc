@@ -1,7 +1,20 @@
 import crypto from "node:crypto";
 import { makeFunctionReference } from "convex/server";
-import convexClient from "../services/convex.service";
-import User from "../schema/user.schema";
+import convexClient from "../services/convex.service.js";
+import { commitFile, getFileContent } from "../services/github.service.js";
+import { cleanReadmeWithAI } from "../services/readmeCleanup.service.js";
+import User from "../schema/user.schema.js";
+import ActiveRepo from "../schema/activeRepo.js";
+import UserLogModel from "../schema/userLog.schema.js";
+import { decrypt } from "../utils/crypto.js";
+import {
+  GITHUB_API_BASE,
+  githubGet,
+  githubPost,
+  githubDelete,
+} from "../utils/githubApiClient.js";
+import { readmeQueue } from "../utils/gitWorker.js";
+import { redis } from "../utils/redis.js";
 
 const logsCreate = makeFunctionReference("logs:createLog");
 const logsUpdate = makeFunctionReference("logs:updateLog");
@@ -65,9 +78,10 @@ export const getGithubRepo = async (req, res) => {
 
     res.status(200).json({ reposData });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error fetching Github Repositories", error });
+    res.status(500).json({
+      message: "Error fetching Github Repositories",
+      error: error.message,
+    });
   }
 };
 
@@ -221,9 +235,10 @@ export const addRepoActivity = async (req, res) => {
 
     res.status(200).json({ message: "Repository activity added successfully" });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error adding repository activity", error });
+    res.status(500).json({
+      message: "Error adding repository activity",
+      error: error.message,
+    });
   }
 };
 
@@ -267,9 +282,10 @@ export const deactivateRepoActivity = async (req, res) => {
       .status(200)
       .json({ message: "Repository activity deactivated successfully" });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error deactivating repository activity", error });
+    res.status(500).json({
+      message: "Error deactivating repository activity",
+      error: error.message,
+    });
   }
 };
 
@@ -357,7 +373,9 @@ export const fetchUserLogs = async (req, res) => {
 
     res.status(200).json({ logs });
   } catch (error) {
-    res.status(500).json({ message: "Error fetching user logs", error });
+    res
+      .status(500)
+      .json({ message: "Error fetching user logs", error: error.message });
   }
 };
 

@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import User from "../schema/user.schema.js";
 
 export const authenticate = (req, res, next) => {
   try {
@@ -10,7 +11,7 @@ export const authenticate = (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
-    const decoded = jwt.verify(token, process.env.JWT);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = decoded.userId;
 
     next();

@@ -145,7 +145,7 @@ const OnboardingLeft = ({ step, badge, headline, sub, onNext, isLast }) => (
         />
       </button>
       <p className="mt-4 text-[10px] font-bold tracking-[0.2em] text-slate-300 uppercase">
-        Step {step + 1} of 5 — How DaemonDoc works
+        Step {step + 1} of 5 — How MobDoc works
       </p>
     </div>
   </div>
@@ -222,6 +222,7 @@ const Login = () => {
     const timers = [];
 
     if (step === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCommitStage("idle");
       timers.push(setTimeout(() => setCommitStage("pushing"), d));
       timers.push(setTimeout(() => setCommitStage("webhook"), d + 1200));
@@ -328,7 +329,7 @@ const Login = () => {
       },
       {
         key: "processing",
-        label: "DaemonDoc processing...",
+        label: "MobDoc processing...",
         Icon: Bot,
         color: "text-primary",
       },
@@ -350,7 +351,7 @@ const Login = () => {
           step={step}
           badge="How it works"
           headline="Docs written by your commits."
-          sub="DaemonDoc hooks into your GitHub workflow. Every push triggers an AI pipeline that reads your code and writes your README — automatically."
+          sub="MobDoc hooks into your GitHub workflow. Every push triggers an AI pipeline that reads your code and writes your README — automatically."
           onNext={handleNext}
         />
         <RightShell>
@@ -437,7 +438,7 @@ const Login = () => {
         off: "border-slate-200 bg-slate-50 text-slate-400",
       },
       {
-        label: "DaemonDoc",
+        label: "MobDoc",
         sub: "pipeline runs",
         icon: <Bot size={20} />,
         on: "border-primary bg-primary/5 text-primary",
@@ -452,7 +453,7 @@ const Login = () => {
           step={step}
           badge="Trigger"
           headline="You push. We wake up instantly."
-          sub="GitHub sends a webhook the moment you push. DaemonDoc listens 24/7 — no polling, no delays. Your commit is the trigger."
+          sub="GitHub sends a webhook the moment you push. MobDoc listens 24/7 — no polling, no delays. Your commit is the trigger."
           onNext={handleNext}
         />
         <RightShell>
@@ -529,7 +530,7 @@ const Login = () => {
           step={step}
           badge="Fetch"
           headline="We pull your entire codebase."
-          sub="DaemonDoc fetches the latest snapshot of your repository — every changed file — and feeds it into the AI pipeline for analysis."
+          sub="MobDoc fetches the latest snapshot of your repository — every changed file — and feeds it into the AI pipeline for analysis."
           onNext={handleNext}
         />
         <RightShell>
@@ -757,7 +758,7 @@ const Login = () => {
                   Committed to main
                 </p>
                 <p className="font-mono text-[10px] text-slate-500">
-                  chore: update README via DaemonDoc
+                  chore: update README via MobDoc
                 </p>
               </div>
             </div>

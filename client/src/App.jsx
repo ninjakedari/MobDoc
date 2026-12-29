@@ -2,7 +2,7 @@ import React from "react";
 import { Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import Login from "./lib/pages/Login";
-import OauthVerify from "./lib/pages/OauthVerify";
+import OauthVerify from "./lib/pages/OAuthVerify";
 import Landing from "./lib/pages/Landing";
 import Home from "./lib/pages/Home";
 import Profile from "./lib/pages/Profile";

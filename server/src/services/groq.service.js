@@ -4,7 +4,7 @@ import {
   parseReadmeSections,
   hashSections,
   mergePatchedSections,
-} from "../utils/readme.parser.js";
+} from "../utils/readmeParser.js";
 import {
   validatePatches,
   FORBIDDEN_SECTIONS,

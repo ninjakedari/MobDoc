@@ -21,6 +21,6 @@ export function githubPut(url, data, access_token) {
   return axios.put(url, data, { headers: githubHeaders(access_token) });
 }
 
-export function gitihubDelete(url, access_token) {
+export function githubDelete(url, access_token) {
   return axios.delete(url, { headers: githubHeaders(access_token) });
 }

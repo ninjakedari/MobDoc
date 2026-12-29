@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 
 const ALGORITHM = "aes-256-gcm";
+
+if (!/^[0-9a-f]{64}$/i.test(process.env.GITHUB_TOKEN_SECRET || "")) {
+  throw new Error("GITHUB_TOKEN_SECRET must be set to 64 hex characters");
+}
+
 const KEY = Buffer.from(process.env.GITHUB_TOKEN_SECRET, "hex");
 
 export function encrypt(text) {

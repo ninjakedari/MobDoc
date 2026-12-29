@@ -15,13 +15,13 @@ const userSchema = new Schema(
       tag: { type: String, required: true },
     },
     reviewLimit: { type: Number, default: 1 },
-    activeRepoLimit: { type: Number, default: 1 },
+    activeRepoLimit: { type: Number, default: 5 },
     planExpiry: { type: Date, default: null },
     competitorLimit: { type: Number, default: 1 },
     reposDeactivatedNotification: { type: Boolean, default: false },
 
     // Plan fields
-    plan: { type: String, enum: ["free", "paid"], default: "free" },
+    plan: { type: String, enum: ["free", "pro"], default: "free" },
     planInterval: {
       type: String,
       enum: ["free", "monthly", "yearly"],
