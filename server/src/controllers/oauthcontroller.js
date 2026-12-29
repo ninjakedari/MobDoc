@@ -1,13 +1,18 @@
-import User from "../schema/user.schema";
-import { encrypt, decrypt } from "../utils/crypto";
+import axios from "axios";
+import jwt from "jsonwebtoken";
+import User from "../schema/user.schema.js";
+import ActiveRepo from "../schema/activeRepo.js";
+import UserLogModel from "../schema/userLog.schema.js";
+import { encrypt, decrypt } from "../utils/crypto.js";
+import { GITHUB_API_BASE, githubDelete } from "../utils/githubApiClient.js";
+import { redis } from "../utils/redis.js";
 
-const generateToken = (userId) => {
+const generateToken = (userId) =>
   jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
-};
 
 export const githubLogin = (req, res) => {
   const githubClientId = process.env.GITHUB_CLIENT_ID;
-  const redirectUrl = process.env.GITHUB_CALLBACK_URL;
+  const redirectUri = process.env.GITHUB_CALLBACK_URL;
   const authUrl =
     `https://github.com/login/oauth/authorize` +
     `?client_id=${githubClientId}` +
@@ -76,9 +81,9 @@ export const githubCallback = async (req, res) => {
     const redirectURL = `${process.env.FRONTEND_URL}/oauth-success#accessToken=${accessTokenJWT}`;
     res.redirect(302, redirectURL);
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error during github OAuth callback", error });
+    // Never send the raw Axios error: its config holds the client secret.
+    console.error("Error during github OAuth callback:", error.message);
+    res.status(500).json({ message: "Error during github OAuth callback" });
   }
 };
 

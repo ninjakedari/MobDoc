@@ -1,4 +1,4 @@
-import { Schema } from "mongoose";
+import { Schema, model } from "mongoose";
 
 const activeRepoSchema = new Schema(
   {
@@ -14,11 +14,11 @@ const activeRepoSchema = new Schema(
     repoOwner: { type: String, required: true },
     defaultBranch: { type: String, required: true },
     active: { type: Boolean, default: true },
-    webHookId: { type: Number, required: true },
-    lastProcessedSHA: { type: String, required: true },
+    webhookId: { type: Number, required: true },
+    lastProcessedSha: { type: String, default: null },
     lastUpdated: { type: Date, default: Date.now },
-    readmeGeneratedCount: { type: Number, default: 0 },
-    lastReadmeSHA: { type: String, default: null },
+    readmeGenerationCount: { type: Number, default: 0 },
+    lastReadmeSha: { type: String, default: null },
     lastReadmeGeneratedAt: { type: Date, default: null },
     sectionHashes: { type: Schema.Types.Mixed, default: {} },
     lastSectionHashesUpdatedAt: { type: Date, default: null },

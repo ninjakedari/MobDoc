@@ -6,15 +6,20 @@ import PaymentLedger from "../schema/paymentLedger.schema.js";
 import Plan from "../schema/plan.schema.js";
 import { PLAN_EXPIRY_BUFFER_DAYS } from "../config/pricingPlans.js";
 import { getUsageSummary } from "../utils/usageTracker.js";
-import { decrypt } from "./oauthcontroller.js";
+import { decrypt } from "../utils/crypto.js";
 import { GITHUB_API_BASE, githubDelete } from "../utils/githubApiClient.js";
 import { resetQueue } from "../services/reset.queue.js";
 import { redis } from "../utils/redis.js";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+// Created on first use so the server can start without Razorpay credentials.
+let razorpayClient;
+const getRazorpay = () => {
+  razorpayClient ??= new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+  return razorpayClient;
+};
 
 const DAY_WINDOW = 7;
 
@@ -506,7 +511,7 @@ export const createOrder = async (req, res) => {
   }
 
   try {
-    const order = await razorpay.orders.create({
+    const order = await getRazorpay().orders.create({
       amount: plan.amount,
       currency: plan.currency,
       receipt: `r_${req.userId.toString().slice(-8)}_${Date.now().toString().slice(-10)}`,
@@ -568,7 +573,7 @@ export const verifyPayment = async (req, res) => {
   }
 
   try {
-    const order = await razorpay.orders.fetch(razorpay_order_id);
+    const order = await getRazorpay().orders.fetch(razorpay_order_id);
     const orderPlanId = order.notes?.planId;
     const orderUserId = order.notes?.userId;
 

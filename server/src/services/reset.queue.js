@@ -2,7 +2,7 @@ import IORedis from "ioredis";
 import { Queue, Worker } from "bullmq";
 import User from "../schema/user.schema.js";
 import ActiveRepo from "../schema/activeRepo.js";
-import { decrypt } from "../controllers/oauthcontroller.js";
+import { decrypt } from "../utils/crypto.js";
 import { GITHUB_API_BASE, githubDelete } from "../utils/githubApiClient.js";
 import { redisConnection } from "../utils/redis.js";
 

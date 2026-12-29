@@ -1,35 +1,54 @@
-import axios from "axios";
+import { toast } from "sonner";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const MESSAGE_INTERVAL_MS = 5000;
 
-export const api = axios.create({
-  baseURL: BACKEND_URL,
-});
+export const CLEANUP_PROGRESS_MESSAGES = [
+  "Zapping clutter, reindexing context…",
+  "Convincing duplicate sections to merge…",
+  "Deleting vibes-only bullet points…",
+  "Asking your README to calm down…",
+  "Untangling feature lists from feature novels…",
+  "Negotiating with stale badges…",
+  "Removing changelog energy from 2019…",
+  "Teaching markdown to breathe again…",
+  'Consolidating five ways we said "fast"…',
+  "Sweeping marketing fluff under the rug…",
+  'Renaming "Overview" to something useful…',
+  "Your AI librarian is on duty…",
+  "Polishing headings until they behave…",
+  "Almost done — README therapy in session…",
+];
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+const FINAL_MESSAGE_INDEX = CLEANUP_PROGRESS_MESSAGES.length - 1;
+
+export function startCleanupProgressToast() {
+  let index = 0;
+  const toastId = toast.loading(CLEANUP_PROGRESS_MESSAGES[0]);
+
+  const intervalId = setInterval(() => {
+    if (index >= FINAL_MESSAGE_INDEX) return;
+
+    index += 1;
+    toast.loading(CLEANUP_PROGRESS_MESSAGES[index], { id: toastId });
+
+    if (index >= FINAL_MESSAGE_INDEX) {
+      clearInterval(intervalId);
+    }
+  }, MESSAGE_INTERVAL_MS);
+
+  return {
+    toastId,
+    stop() {
+      clearInterval(intervalId);
+    },
+  };
+}
+
+export function completeCleanupProgressToast(progress, { success, message }) {
+  progress.stop();
+  if (success) {
+    toast.success(message, { id: progress.toastId });
+  } else {
+    toast.error(message, { id: progress.toastId });
   }
-  return config;
-});
-
-export const ENDPOINTS = {
-  AUTH_VERIFY: "/auth/verify",
-  AUTH_DELETE: "/auth/delete",
-  REPOS: "/api/github/getGithubRepos",
-  ADD_REPO: "/api/github/addRepoActivity",
-  DEACTIVATE_REPO: "/api/github/deactivateRepoActivity",
-  FETCH_LOGS: "/api/github/fetchUserLogs",
-  ADMIN_ANALYTICS: "/api/github/admin/analytics",
-  DISMISS_REPOS_NOTIFICATION: "/auth/dismiss-repos-notification",
-  PAYMENT_PLANS: "/api/payments/plans",
-  PAYMENT_MY_PLAN: "/api/payments/my-plan",
-  PAYMENT_CREATE_ORDER: "/api/payments/create-order",
-  PAYMENT_VERIFY: "/api/payments/verify",
-  ADMIN_PAYMENT_USERS: "/api/payments/admin/users",
-  ADMIN_REVOKE_PLAN: "/api/payments/admin/revoke-plan",
-  ADMIN_UPDATE_PLAN_PRICE: "/api/payments/admin/update-plan-price",
-  ADMIN_PAYMENT_ANALYTICS: "/api/payments/admin/analytics",
-  CLEAN_UP_README: "/api/github/cleanUpReadme",
-};
+}
